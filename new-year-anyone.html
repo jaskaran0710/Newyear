@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>A New Year surprise</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A long animated New Year 2027 love greeting with fireworks and music. Go through chapters with a letter, reasons, open-when notes, a heart catching game and promises. ">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@500;700&display=swap">
+<style>
+/* full-screen chapters, one after another, over a fireworks sky */
+:root{--bg:#1a0b2e;--bg2:#3b1250;--fg:#fff1f6;--rose:#ff6fa5;--gold:#ffd479;--card:rgba(255,255,255,.1);color-scheme:dark;
+--script:'Dancing Script',cursive;--body:'Quicksand',system-ui,sans-serif}
+body{background:var(--bg);color:var(--fg);font:500 20px/1.7 var(--body);text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+main{position:relative;z-index:1;max-width:640px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 100px}
+section{min-height:85vh;display:flex;flex-direction:column;justify-content:center;gap:20px;padding-block:32px}
+h1,h2{font-family:var(--script);line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(3.4rem,14vw,5rem);color:var(--gold);text-shadow:0 0 28px rgba(255,212,121,.6)}
+h2{font-size:clamp(2.8rem,11vw,4rem);color:var(--rose)}
+p{margin:0}
+button{font:700 19px var(--body);cursor:pointer;border:0;border-radius:28px;color:var(--bg);background:var(--gold);padding:14px 28px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.next{align-self:center;margin-top:12px}
+.heart{font-size:180px;background:none;color:var(--rose);padding:0;line-height:1.2;animation:beat 1.2s infinite;text-shadow:0 0 50px var(--rose)}
+@keyframes beat{15%,45%{transform:scale(1.13)}30%{transform:scale(1)}}
+.card{background:var(--card);border:1px solid rgba(255,212,121,.35);border-radius:28px;padding:28px 22px}
+.letter{text-align:left;display:flex;flex-direction:column;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.grid button{min-height:140px;background:var(--card);color:var(--fg);border:1px solid rgba(255,111,165,.5);font-size:17px;line-height:1.5;padding:12px;min-width:0}
+.grid button.on{background:var(--rose);color:var(--bg)}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-variant-numeric:tabular-nums;font-size:16px}
+.count b{display:block;font-size:2.4rem;color:var(--gold)}
+#game{position:relative;height:360px;padding:0;overflow:hidden}
+#catch{position:absolute;font-size:52px;background:none;color:var(--rose);padding:6px 14px;left:40%;top:40%;transition:left .4s,top .4s}
+.bar{height:22px;border-radius:20px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--rose)}
+input{font:500 18px var(--body);width:100%;box-sizing:border-box;padding:12px;border-radius:16px;border:2px solid var(--rose);background:var(--bg2);color:var(--fg)}
+label{display:block;text-align:left;margin-bottom:12px}
+#music{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;font-size:15px;padding:10px 16px}
+@media (prefers-reduced-motion:reduce){.heart{animation:none}}
+</style>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<section id="start">
+<h1>Hey <span class="her">my favourite person</span></h1>
+<p>I made you a whole little world before 2027 arrives. Take your time with it.</p>
+<button class="heart" id="open" aria-label="Open your surprise">♥</button>
+<p>Tap the heart. Sound on.</p>
+<div class="card" id="editor" hidden>
+<form id="form">
+<label>Their name<input id="hername" maxlength="30" autocomplete="off"></label>
+<label>Your name<input id="myname" maxlength="30" autocomplete="off"></label>
+<button>Make their link</button>
+</form>
+<p id="saved" aria-live="polite" style="overflow-wrap:anywhere;user-select:all"></p></div>
+</section>
+<div id="chapters"></div>
+</main>
+<button id="music" hidden>Pause music</button>
+<script>
+const $=id=>document.getElementById(id);
+const H='<span class="her">my favourite person</span>',M='<span class="him">your person</span>';
+const P=a=>a.map(t=>`<p>${t}</p>`).join('');
+const C=[
+['Happy New Year 2027',`<p>The clock is counting down, and you're the first person on my mind.</p><div class="card count" id="count"></div>`],
+['A letter for you',`<div class="card letter">${P([
+`Dear ${H},`,
+"You're my best friend. But if I'm honest, that word is too small for what you are to me.",
+"I don't always find the right words. But every bit of what you're reading is true, and I mean it with my whole heart.",
+"You're the person I want to tell things to first. The good news, the silly news, and the things I can't tell anyone else.",
+"You make ordinary days feel softer and bad days feel survivable. You probably don't even know you're doing it.",
+"I love you a lot. A lot. More than this whole page can hold, and I made it very long on purpose.",
+`Yours, always, ${M}`])}</div>`],
+['20 things I love about you','<p>Tap every card.</p><div class="grid" id="reasons"></div>'],
+['Open when…','<p>Little letters for later. Tap one.</p><div class="grid" id="when"></div>'],
+['Catch my heart',`<p>It's shy. Catch it 10 times.</p><div class="card" id="game"><button id="catch" aria-label="Catch the heart">♥</button></div><p id="score" aria-live="polite">0 of 10</p>`],
+['Our 2027','<p>One wish for every month. Tap them all.</p><div class="grid" id="months"></div>'],
+['How much do I love you?',`<p>Keep tapping to find out.</p><div class="bar"><i id="fill"></i></div><p id="meter" aria-live="polite">0%</p><button class="next" id="more">More love</button>`],
+['My promises',`<div class="card letter">${P(["♥ I'll cheer the loudest when you win.","♥ I'll sit with you when you don't.","♥ I'll listen, even to the long version.","♥ I'll remember the little things.","♥ I'll tell you the truth, gently.","♥ I'll respect your space when you need it.","♥ I'll say sorry when I'm wrong.","♥ I'll make you laugh at the worst moments.","♥ I'll keep choosing to show up.","♥ I'll save you the last bite. Mostly.","♥ I'll remind you how special you are, especially when you forget.","♥ I'll be your safe place whenever the world feels loud.","♥ I'll celebrate your small wins like they're huge ones.","♥ I'll support your dreams, even the ones that scare you.","♥ I'll never let you feel like you're too much.","♥ I'll make time for you, even on busy days.","♥ I'll be patient with you on the hard days.","♥ I'll keep making new memories with you.","♥ I'll always treat your heart with care."])}</div>`],
+['One little question',`<p>${H}, will you keep being my favourite part of life in 2027?</p><button id="yes">Yes ♥</button><button id="yes2">Obviously yes</button><p id="answer" aria-live="polite"></p>`],
+['I love you, <span class="her">my favourite person</span>',`<div class="card letter">${P([
+"You made it to the end. That's how I feel about you too: I want to stay till the end of every story with you.",
+"Whatever 2027 brings, I hope it brings you peace, big laughs, brave days and soft nights.",
+"And I hope you never forget that someone is very, very glad you exist.",
+`Happy New Year. Love, ${M} ♥`])}</div><button id="boom" class="next">Light up the sky</button><button id="again" class="next">Start from the top</button>`]
+];
+const box=$('chapters');
+C.forEach(([t,body],i)=>{const s=document.createElement('section');s.hidden=true;
+s.innerHTML=`<h2>${t}</h2>${body}`+(i<C.length-1?'<button class="next go">Next ↓</button>':'');box.appendChild(s)});
+const secs=[...box.children];
+box.querySelectorAll('.go').forEach((b,i)=>b.onclick=()=>{const n=secs[i+1];n.hidden=false;b.hidden=true;n.scrollIntoView({behavior:'smooth'});party(3)});
+function cards(id,list){list.forEach(([front,back])=>{const b=document.createElement('button');b.textContent=front;
+b.onclick=()=>{const on=b.classList.toggle('on');b.textContent=on?back:front;if(on)burst(Math.random()*innerWidth,innerHeight*.3,30)};$(id).appendChild(b)})}
+cards('reasons',["Your smile","Your laugh, my favourite sound","How kind your heart is","The way you listen","Your silly side","How strong you are","The sparkle in your eyes when you're excited","That you get my jokes","How you care for people","The warmth you bring with you","The way you say my name","That I can be myself with you","Our random conversations","Your dreams","How you keep trying","Your honesty","The comfortable silences","How you make days brighter","Every version of you","Simply that you're you"].map((t,i)=>['♥ '+(i+1),t]));
+cards('when',[["you're sad","It's okay not to be okay. Message me. You don't have to carry it alone."],["you miss me","I'm probably thinking about you too. Call me."],["you doubt yourself","I've seen what you can do. I believe in you, even on days you don't."],["you can't sleep","Close your eyes. Today is done. You did enough."],["you're angry at me","I'm sorry for my part. Tell me, and I'll listen."],["you're happy","Tell me everything! I want to celebrate with you."]]);
+cards('months',[["January","A fresh, gentle start"],["February","Feeling very loved"],["March","A new adventure"],["April","Flowers and good news"],["May","A dream moving closer"],["June","Cosy days and warm drinks"],["July","Laughing till it hurts"],["August","Brave choices"],["September","Calm in your mind"],["October","A day just for us"],["November","Pride in how far you've come"],["December","Another New Year, together"]]);
+let score=0;
+$('catch').onclick=()=>{const b=$('catch');score++;burst(innerWidth/2,innerHeight/2,30);
+$('score').textContent=score<10?score+' of 10':'You caught it. It was already yours ♥';
+b.style.left=Math.random()*70+5+'%';b.style.top=Math.random()*70+5+'%'};
+const steps=[["10%","10%"],["35%","35%"],["60%","60%"],["100%","100%"],["100%","500%… the bar broke"],["100%","1000%… still counting"],["100%","Infinity. I stopped measuring ♥"]];let m=0;
+$('more').onclick=()=>{const [w,t]=steps[Math.min(m++,steps.length-1)];$('fill').style.width=w;$('meter').textContent=t;party(1)};
+$('yes').onclick=$('yes2').onclick=()=>{$('answer').textContent="You just made my whole year, and it hasn't even started ♥";party(8)};
+$('boom').onclick=()=>party(10);
+$('again').onclick=()=>$('start').scrollIntoView({behavior:'smooth'});
+const clean=v=>v.trim().replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function load(){const m=location.hash.match(/^#for-(.*?)(?:-from-(.*))?$/);
+const her=m?m[1].replace(/-/g,' '):'',him=m&&m[2]?m[2].replace(/-/g,' '):'';
+document.querySelectorAll('.her').forEach(e=>e.textContent=her||'my favourite person');
+document.querySelectorAll('.him').forEach(e=>e.textContent=him||'your person');
+document.title=her?'For '+her:'A New Year surprise';$('editor').hidden=!!m}
+$('form').onsubmit=e=>{e.preventDefault();const h=clean($('hername').value),i=clean($('myname').value);
+if(!h){$('saved').textContent='Type their name in English letters first.';return}
+const link=location.href.split('#')[0]+'#for-'+h+(i?'-from-'+i:'');
+const show=ok=>$('saved').textContent=(ok?'Copied. ':'Copy this link: ')+link;
+if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>show(true),()=>show(false));else show(false)};
+load();addEventListener('hashchange',load);
+function tick(){let s=Math.floor((new Date(2027,0,1)-new Date())/1000);const c=$('count');
+if(s<=0){c.style.display='block';c.textContent="It's 2027! Happy New Year, my love ♥";return}
+c.innerHTML=[['days',s/86400],['hours',s/3600%24],['mins',s/60%60],['secs',s%60]].map(([l,v])=>`<div><b>${Math.floor(v)}</b>${l}</div>`).join('')}
+tick();setInterval(tick,1000);
+const cv=$('sky'),x=cv.getContext('2d');let dots=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener('resize',size);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function burst(px,py,n=80){if(calm)return;const col=['#ff6fa5','#ffd479','#c9a0ff','#fff1f6'][Math.random()*4|0];
+for(let i=0;i<n;i++){const a=Math.random()*6.283,v=Math.random()*5+1;dots.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:col})}}
+function party(n){for(let i=0;i<n;i++)setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.5+40),i*250)}
+const petals=Array.from({length:24},()=>({x:Math.random(),y:Math.random(),s:Math.random()*14+10,v:Math.random()*.0012+.0006}));
+(function draw(t=0){x.clearRect(0,0,cv.width,cv.height);
+x.fillStyle='#ff6fa5';if(!calm)petals.forEach(p=>{p.y+=p.v;if(p.y>1.05){p.y=-.05;p.x=Math.random()}x.globalAlpha=.3;x.font=p.s+'px serif';x.fillText('♥',p.x*cv.width+Math.sin(t/900+p.s)*14,p.y*cv.height)});
+dots=dots.filter(p=>p.l>0);dots.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.985;p.l-=.012;x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.5,0,6.3);x.fill()});
+x.globalAlpha=1;requestAnimationFrame(draw)})();
+/* original music box waltz, two sections */
+let ac,out,timer,next=0,step=0,playing=false;
+const hz=n=>440*2**((n-69)/12);
+const chords=[[48,64,67],[45,64,69],[41,65,69],[43,62,67],[48,64,67],[40,64,67],[41,65,69],[43,65,71],[45,60,64],[41,60,65],[48,64,67],[43,62,67],[45,60,64],[41,60,65],[43,62,65],[48,64,67]];
+const tune=[76,79,84,81,0,76,77,81,84,83,0,79,76,79,88,86,84,79,81,84,89,86,0,83,
+88,0,84,81,84,89,88,86,84,86,0,79,81,84,88,89,88,84,83,86,89,84,0,0];
+function note(n,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(n);
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d)}
+function schedule(){while(next<ac.currentTime+.6){const i=step%48,ch=chords[i/3|0];
+if(i%3==0)note(ch[0],next,1.6,.22);else{note(ch[1],next,.9,.06);note(ch[2],next,.9,.06)}
+if(tune[i]){note(tune[i],next,1.6,.15);note(tune[i]+12,next,.6,.03)}next+=.42;step++}}
+function setMusic(on){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.connect(ac.destination)}
+playing=on;clearInterval(timer);if(on){ac.resume();next=ac.currentTime+.05;schedule();timer=setInterval(schedule,150)}else ac.suspend();
+$('music').textContent=on?'Pause music':'Play music'}
+$('open').onclick=()=>{setMusic(true);$('music').hidden=false;secs[0].hidden=false;secs[0].scrollIntoView({behavior:'smooth'});party(8)};
+$('music').onclick=()=>setMusic(!playing);
+</script>
+
+</html>
